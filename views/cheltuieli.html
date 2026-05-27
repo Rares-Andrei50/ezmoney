@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EZMoney - Cheltuieli</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { background: #0f0f1a; color: white; font-family: 'Segoe UI', sans-serif; min-height: 100vh; }
+        .sidebar {
+            position: fixed; left: -280px; top: 0;
+            width: 280px; height: 100vh;
+            background: rgba(255,255,255,0.05);
+            backdrop-filter: blur(20px);
+            border-right: 1px solid rgba(255,255,255,0.1);
+            transition: left 0.3s ease; z-index: 1000; padding: 30px 0;
+        }
+        .sidebar.open { left: 0; }
+        .sidebar-header { padding: 0 25px 25px; border-bottom: 1px solid rgba(255,255,255,0.1); margin-bottom: 20px; }
+        .sidebar-header h2 { color: #00d4aa; font-weight: 800; font-size: 1.5rem; }
+        .nav-item-custom {
+            padding: 12px 25px; cursor: pointer; transition: all 0.2s;
+            display: flex; align-items: center; gap: 12px;
+            color: rgba(255,255,255,0.7); text-decoration: none;
+        }
+        .nav-item-custom:hover { background: rgba(0,212,170,0.1); color: #00d4aa; padding-left: 35px; }
+        .nav-item-custom i { width: 20px; text-align: center; }
+        .nav-logout {
+            position: absolute; bottom: 20px; width: 100%;
+            padding: 12px 25px; cursor: pointer;
+            color: rgba(255,100,100,0.8); display: flex; align-items: center; gap: 12px; transition: all 0.2s;
+        }
+        .nav-logout:hover { color: #ff4444; background: rgba(255,68,68,0.1); }
+        .overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 999; display: none; }
+        .overlay.show { display: block; }
+        .topbar {
+            padding: 20px 25px; display: flex; align-items: center;
+            justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.05);
+        }
+        .menu-btn {
+            background: rgba(255,255,255,0.08); border: none; color: white;
+            width: 42px; height: 42px; border-radius: 10px; font-size: 1.1rem; cursor: pointer; transition: all 0.2s;
+        }
+        .menu-btn:hover { background: rgba(0,212,170,0.2); color: #00d4aa; }
+        .topbar-title { color: white; font-weight: 700; font-size: 1.2rem; }
+        .add-btn {
+            background: linear-gradient(135deg, #00d4aa, #0097ff);
+            border: none; color: white; width: 42px; height: 42px;
+            border-radius: 10px; font-size: 1.2rem; cursor: pointer; transition: all 0.2s;
+        }
+        .add-btn:hover { transform: scale(1.1); }
+        .content { padding: 25px; }
+        .expense-item {
+            background: rgba(255,255,255,0.05);
+            border: 1px solid rgba(255,255,255,0.08);
+            border-radius: 15px; padding: 18px; margin-bottom: 12px;
+            display: flex; align-items: center; justify-content: space-between;
+            transition: all 0.2s;
+        }
+        .expense-item:hover { background: rgba(255,255,255,0.08); transform: translateX(3px); }
+        .expense-icon {
+            width: 45px; height: 45px; border-radius: 12px;
+            background: rgba(255,107,107,0.15); display: flex;
+            align-items: center; justify-content: center;
+            color: #ff6b6b; font-size: 1.1rem; margin-right: 15px; flex-shrink: 0;
+        }
+        .expense-name { font-weight: 600; font-size: 0.95rem; }
+        .expense-category { color: rgba(255,255,255,0.4); font-size: 0.8rem; margin-top: 3px; }
+        .expense-date { color: rgba(255,255,255,0.3); font-size: 0.75rem; }
+        .expense-amount { color: #ff6b6b; font-weight: 800; font-size: 1.1rem; text-align: right; }
+        .expense-actions { display: flex; gap: 8px; margin-top: 8px; justify-content: flex-end; }
+        .action-btn {
+            background: rgba(255,255,255,0.08); border: none; color: rgba(255,255,255,0.6);
+            padding: 5px 10px; border-radius: 8px; font-size: 0.8rem; cursor: pointer; transition: all 0.2s;
+        }
+        .action-btn:hover { background: rgba(0,212,170,0.2); color: #00d4aa; }
+        .action-btn.delete:hover { background: rgba(255,68,68,0.2); color: #ff4444; }
+        .modal-content {
+            background: #1a1a2e; border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 20px; color: white;
+        }
+        .modal-header { border-bottom: 1px solid rgba(255,255,255,0.1); }
+        .modal-footer { border-top: 1px solid rgba(255,255,255,0.1); }
+        .form-control, .form-select {
+            background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.15);
+            color: white; border-radius: 10px;
+        }
+        .form-control:focus, .form-select:focus {
+            background: rgba(255,255,255,0.12); border-color: #00d4aa;
+            color: white; box-shadow: 0 0 0 3px rgba(0,212,170,0.2);
+        }
+        .form-control::placeholder { color: rgba(255,255,255,0.4); }
+        .form-select option { background: #1a1a2e; }
+        .form-label { color: rgba(255,255,255,0.8); font-size: 0.9rem; }
+        .form-check-input:checked { background-color: #00d4aa; border-color: #00d4aa; }
+        .btn-success { background: linear-gradient(135deg, #00d4aa, #0097ff); border: none; border-radius: 10px; }
+        .btn-secondary { background: rgba(255,255,255,0.1); border: none; border-radius: 10px; }
+        .empty-state { text-align: center; padding: 60px 20px; color: rgba(255,255,255,0.3); }
+        .empty-state i { font-size: 3rem; margin-bottom: 15px; display: block; }
+        .recurring-badge {
+            background: rgba(0,212,170,0.15); color: #00d4aa;
+            padding: 2px 8px; border-radius: 10px; font-size: 0.7rem; margin-left: 8px;
+        }
+        .total-bar {
+            background: rgba(255,107,107,0.1); border: 1px solid rgba(255,107,107,0.2);
+            border-radius: 15px; padding: 15px 20px; margin-bottom: 20px;
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .total-bar span { color: rgba(255,255,255,0.6); font-size: 0.9rem; }
+        .total-bar strong { color: #ff6b6b; font-size: 1.3rem; font-weight: 800; }
+    </style>
+</head>
+<body>
+
+<div class="overlay" id="overlay" onclick="toggleSidebar()"></div>
+
+<div class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+        <h2><i class="fas fa-wallet"></i> EZMoney</h2>
+        <p id="sidebarUsername">...</p>
+    </div>
+    <a href="/home" class="nav-item-custom"><i class="fas fa-home"></i> Acasa</a>
+    <a href="/cheltuieli" class="nav-item-custom"><i class="fas fa-minus-circle"></i> Cheltuieli</a>
+    <a href="/venituri" class="nav-item-custom"><i class="fas fa-plus-circle"></i> Venituri</a>
+    <a href="/grupuri" class="nav-item-custom"><i class="fas fa-users"></i> Grupuri</a>
+    <a href="/statistici" class="nav-item-custom"><i class="fas fa-chart-line"></i> Statistici</a>
+    <div class="nav-logout" onclick="logout()"><i class="fas fa-sign-out-alt"></i> Deconectare</div>
+</div>
+
+<div class="topbar">
+    <button class="menu-btn" onclick="toggleSidebar()"><i class="fas fa-bars"></i></button>
+    <span class="topbar-title">Cheltuieli</span>
+    <button class="add-btn" onclick="openAddModal()"><i class="fas fa-plus"></i></button>
+</div>
+
+<div class="content">
+    <div class="total-bar">
+        <span>Total cheltuieli</span>
+        <strong id="totalDisplay">0.00 RON</strong>
+    </div>
+    <div id="cheltuieliList">
+        <div class="empty-state">
+            <i class="fas fa-receipt"></i>
+            <p>Nu ai cheltuieli inregistrate</p>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Adauga -->
+<div class="modal fade" id="addModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Adauga cheltuiala</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label class="form-label">Nume produs/serviciu/magazin</label>
+                    <input type="text" class="form-control" id="addName" placeholder="ex: Lidl, Netflix, STB">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Suma (RON)</label>
+                    <input type="number" class="form-control" id="addAmount" placeholder="0.00" step="0.01">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Categorie</label>
+                    <select class="form-select" id="addCategory">
+                        <option value="">Selecteaza categorie</option>
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Grup (optional)</label>
+                    <select class="form-select" id="addGroup">
+                        <option value="">Cheltuiala personala</option>
+                    </select>
+                </div>
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" id="addRecurring">
+                    <label class="form-check-label" style="color:rgba(255,255,255,0.7)">Plata recurenta (lunara)</label>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" data-bs-dismiss="modal">Anuleaza</button>
+                <button class="btn btn-success" onclick="addCheltuiala()">Adauga</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Editeaza -->
+<div class="modal fade" id="editModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Editeaza cheltuiala</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="editId">
+                <div class="mb-3">
+                    <label class="form-label">Nume</label>
+                    <input type="text" class="form-control" id="editName">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Suma (RON)</label>
+                    <input type="number" class="form-control" id="editAmount" step="0.01">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Categorie</label>
+                    <select class="form-select" id="editCategory"></select>
+                </div>
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" id="editRecurring">
+                    <label class="form-check-label" style="color:rgba(255,255,255,0.7)">Plata recurenta</label>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" data-bs-dismiss="modal">Anuleaza</button>
+                <button class="btn btn-success" onclick="saveCheltuiala()">Salveaza</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    let categorii = [];
+    let grupuri = [];
+
+    async function loadAll() {
+        const auth = await fetch('/api/auth/me');
+        const authData = await auth.json();
+        if (!authData.success) { window.location.href = '/'; return; }
+        document.getElementById('sidebarUsername').textContent = '@' + authData.username;
+
+        const catRes = await fetch('/api/cheltuieli/categorii');
+        const catData = await catRes.json();
+        if (catData.success) {
+            categorii = catData.data;
+            populateCategorii('addCategory');
+            populateCategorii('editCategory');
+        }
+
+        const grpRes = await fetch('/api/grupuri');
+        const grpData = await grpRes.json();
+        if (grpData.success) {
+            grupuri = grpData.data;
+            const sel = document.getElementById('addGroup');
+            grupuri.forEach(g => {
+                sel.innerHTML += `<option value="${g.id}">${g.name}</option>`;
+            });
+        }
+
+        await loadCheltuieli();
+    }
+
+    function populateCategorii(selectId) {
+        const sel = document.getElementById(selectId);
+        sel.innerHTML = selectId === 'addCategory' ? '<option value="">Selecteaza categorie</option>' : '';
+        categorii.forEach(c => {
+            sel.innerHTML += `<option value="${c.id}">${c.name}</option>`;
+        });
+    }
+
+    async function loadCheltuieli() {
+        const res = await fetch('/api/cheltuieli');
+        const data = await res.json();
+        const list = document.getElementById('cheltuieliList');
+
+        if (!data.success || data.data.length === 0) {
+            list.innerHTML = '<div class="empty-state"><i class="fas fa-receipt"></i><p>Nu ai cheltuieli inregistrate</p></div>';
+            document.getElementById('totalDisplay').textContent = '0.00 RON';
+            return;
+        }
+
+        let total = 0;
+        list.innerHTML = '';
+        data.data.forEach(e => {
+            total += parseFloat(e.amount);
+            const date = new Date(e.date).toLocaleDateString('ro-RO');
+            list.innerHTML += `
+                <div class="expense-item">
+                    <div class="expense-icon"><i class="fas fa-shopping-bag"></i></div>
+                    <div style="flex:1">
+                        <div class="expense-name">
+                            ${e.name}
+                            ${e.is_recurring ? '<span class="recurring-badge"><i class="fas fa-sync-alt"></i> Recurent</span>' : ''}
+                        </div>
+                        <div class="expense-category">${e.category_name || 'Fara categorie'}</div>
+                        <div class="expense-date">${date}</div>
+                        <div class="expense-actions">
+                            <button class="action-btn" onclick="openEditModal(${e.id},'${e.name}',${e.amount},${e.category_id || 0},${e.is_recurring})">
+                                <i class="fas fa-edit"></i> Editeaza
+                            </button>
+                            <button class="action-btn delete" onclick="deleteCheltuiala(${e.id})">
+                                <i class="fas fa-trash"></i> Sterge
+                            </button>
+                        </div>
+                    </div>
+                    <div class="expense-amount">-${parseFloat(e.amount).toFixed(2)} RON</div>
+                </div>`;
+        });
+        document.getElementById('totalDisplay').textContent = total.toFixed(2) + ' RON';
+    }
+
+    function openAddModal() {
+        document.getElementById('addName').value = '';
+        document.getElementById('addAmount').value = '';
+        document.getElementById('addCategory').value = '';
+        document.getElementById('addGroup').value = '';
+        document.getElementById('addRecurring').checked = false;
+        new bootstrap.Modal(document.getElementById('addModal')).show();
+    }
+
+    async function addCheltuiala() {
+        const name = document.getElementById('addName').value.trim();
+        const amount = document.getElementById('addAmount').value;
+        const category_id = document.getElementById('addCategory').value;
+        const group_id = document.getElementById('addGroup').value;
+        const is_recurring = document.getElementById('addRecurring').checked;
+
+        if (!name || !amount) { alert('Completeaza numele si suma.'); return; }
+
+        const res = await fetch('/api/cheltuieli', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name, amount: parseFloat(amount), category_id: category_id || null, group_id: group_id || null, is_recurring })
+        });
+        const data = await res.json();
+        if (data.success) {
+            bootstrap.Modal.getInstance(document.getElementById('addModal')).hide();
+            await loadCheltuieli();
+        }
+    }
+
+    function openEditModal(id, name, amount, categoryId, isRecurring) {
+        document.getElementById('editId').value = id;
+        document.getElementById('editName').value = name;
+        document.getElementById('editAmount').value = amount;
+        document.getElementById('editCategory').value = categoryId;
+        document.getElementById('editRecurring').checked = isRecurring;
+        new bootstrap.Modal(document.getElementById('editModal')).show();
+    }
+
+    async function saveCheltuiala() {
+        const id = document.getElementById('editId').value;
+        const name = document.getElementById('editName').value.trim();
+        const amount = document.getElementById('editAmount').value;
+        const category_id = document.getElementById('editCategory').value;
+        const is_recurring = document.getElementById('editRecurring').checked;
+
+        const res = await fetch(`/api/cheltuieli/${id}`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name, amount: parseFloat(amount), category_id, is_recurring })
+        });
+        const data = await res.json();
+        if (data.success) {
+            bootstrap.Modal.getInstance(document.getElementById('editModal')).hide();
+            await loadCheltuieli();
+        }
+    }
+
+    async function deleteCheltuiala(id) {
+        if (!confirm('Sigur vrei sa stergi aceasta cheltuiala?')) return;
+        const res = await fetch(`/api/cheltuieli/${id}`, { method: 'DELETE' });
+        const data = await res.json();
+        if (data.success) await loadCheltuieli();
+    }
+
+    function toggleSidebar() {
+        document.getElementById('sidebar').classList.toggle('open');
+        document.getElementById('overlay').classList.toggle('show');
+    }
+
+    async function logout() {
+        await fetch('/api/auth/logout', { method: 'POST' });
+        window.location.href = '/';
+    }
+
+    loadAll();
+</script>
+</body>
+</html>

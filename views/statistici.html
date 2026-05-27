@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EZMoney - Statistici</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { background: #0f0f1a; color: white; font-family: 'Segoe UI', sans-serif; min-height: 100vh; }
+        .sidebar {
+            position: fixed; left: -280px; top: 0;
+            width: 280px; height: 100vh;
+            background: rgba(255,255,255,0.05);
+            backdrop-filter: blur(20px);
+            border-right: 1px solid rgba(255,255,255,0.1);
+            transition: left 0.3s ease; z-index: 1000; padding: 30px 0;
+        }
+        .sidebar.open { left: 0; }
+        .sidebar-header { padding: 0 25px 25px; border-bottom: 1px solid rgba(255,255,255,0.1); margin-bottom: 20px; }
+        .sidebar-header h2 { color: #00d4aa; font-weight: 800; font-size: 1.5rem; }
+        .nav-item-custom {
+            padding: 12px 25px; cursor: pointer; transition: all 0.2s;
+            display: flex; align-items: center; gap: 12px;
+            color: rgba(255,255,255,0.7); text-decoration: none;
+        }
+        .nav-item-custom:hover { background: rgba(0,212,170,0.1); color: #00d4aa; padding-left: 35px; }
+        .nav-item-custom i { width: 20px; text-align: center; }
+        .nav-logout {
+            position: absolute; bottom: 20px; width: 100%;
+            padding: 12px 25px; cursor: pointer;
+            color: rgba(255,100,100,0.8); display: flex; align-items: center; gap: 12px; transition: all 0.2s;
+        }
+        .nav-logout:hover { color: #ff4444; background: rgba(255,68,68,0.1); }
+        .overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 999; display: none; }
+        .overlay.show { display: block; }
+        .topbar {
+            padding: 20px 25px; display: flex; align-items: center;
+            justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.05);
+        }
+        .menu-btn {
+            background: rgba(255,255,255,0.08); border: none; color: white;
+            width: 42px; height: 42px; border-radius: 10px; font-size: 1.1rem; cursor: pointer; transition: all 0.2s;
+        }
+        .menu-btn:hover { background: rgba(0,212,170,0.2); color: #00d4aa; }
+        .topbar-title { color: white; font-weight: 700; font-size: 1.2rem; }
+        .content { padding: 25px; }
+        .chart-card {
+            background: rgba(255,255,255,0.05);
+            border: 1px solid rgba(255,255,255,0.08);
+            border-radius: 20px; padding: 20px; margin-bottom: 20px;
+        }
+        .chart-header {
+            display: flex; justify-content: space-between;
+            align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 10px;
+        }
+        .chart-title { font-weight: 700; font-size: 1rem; }
+        .interval-selector { display: flex; gap: 6px; }
+        .interval-btn {
+            background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.1);
+            color: rgba(255,255,255,0.6); padding: 6px 12px; border-radius: 8px;
+            font-size: 0.8rem; cursor: pointer; transition: all 0.2s;
+        }
+        .interval-btn.active { background: rgba(0,212,170,0.2); color: #00d4aa; border-color: #00d4aa; }
+        .interval-btn:hover { background: rgba(0,212,170,0.15); color: #00d4aa; }
+        .view-selector {
+            display: flex; gap: 8px; margin-bottom: 20px; flex-wrap: wrap;
+        }
+        .view-btn {
+            background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.1);
+            color: rgba(255,255,255,0.6); padding: 8px 16px; border-radius: 10px;
+            font-size: 0.85rem; cursor: pointer; transition: all 0.2s;
+        }
+        .view-btn.active { background: rgba(0,212,170,0.2); color: #00d4aa; border-color: #00d4aa; }
+        .grup-selector {
+            background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.15);
+            color: white; border-radius: 10px; padding: 8px 12px; font-size: 0.85rem;
+        }
+        .grup-selector option { background: #1a1a2e; }
+        canvas { max-height: 300px; }
+    </style>
+</head>
+<body>
+
+<div class="overlay" id="overlay" onclick="toggleSidebar()"></div>
+
+<div class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+        <h2><i class="fas fa-wallet"></i> EZMoney</h2>
+        <p id="sidebarUsername">...</p>
+    </div>
+    <a href="/home" class="nav-item-custom"><i class="fas fa-home"></i> Acasa</a>
+    <a href="/cheltuieli" class="nav-item-custom"><i class="fas fa-minus-circle"></i> Cheltuieli</a>
+    <a href="/venituri" class="nav-item-custom"><i class="fas fa-plus-circle"></i> Venituri</a>
+    <a href="/grupuri" class="nav-item-custom"><i class="fas fa-users"></i> Grupuri</a>
+    <a href="/statistici" class="nav-item-custom"><i class="fas fa-chart-line"></i> Statistici</a>
+    <div class="nav-logout" onclick="logout()"><i class="fas fa-sign-out-alt"></i> Deconectare</div>
+</div>
+
+<div class="topbar">
+    <button class="menu-btn" onclick="toggleSidebar()"><i class="fas fa-bars"></i></button>
+    <span class="topbar-title">Statistici</span>
+    <div style="width:42px"></div>
+</div>
+
+<div class="content">
+
+    <!-- Selector Personal/Grup -->
+    <div class="view-selector">
+        <button class="view-btn active" onclick="switchView('personal', this)">
+            <i class="fas fa-user me-1"></i>Personal
+        </button>
+        <button class="view-btn" onclick="switchView('grup', this)" id="grupViewBtn">
+            <i class="fas fa-users me-1"></i>Grup
+        </button>
+        <select class="grup-selector" id="grupSelector" style="display:none" onchange="loadGraficGrup()">
+            <option value="">Selecteaza grup</option>
+        </select>
+    </div>
+
+    <!-- Grafic Cheltuieli pe Categorii -->
+    <div class="chart-card">
+        <div class="chart-header">
+            <div class="chart-title"><i class="fas fa-chart-pie me-2" style="color:#ff6b6b"></i>Cheltuieli pe categorii</div>
+            <div class="interval-selector">
+                <button class="interval-btn active" onclick="setInterval('cheltuieli', '1luna', this)">1L</button>
+                <button class="interval-btn" onclick="setInterval('cheltuieli', '3luni', this)">3L</button>
+                <button class="interval-btn" onclick="setInterval('cheltuieli', '6luni', this)">6L</button>
+            </div>
+        </div>
+        <canvas id="cheltuieliChart"></canvas>
+    </div>
+
+    <!-- Grafic Evolutie Venituri -->
+    <div class="chart-card" id="venituriChartCard">
+        <div class="chart-header">
+            <div class="chart-title"><i class="fas fa-chart-line me-2" style="color:#00d4aa"></i>Evolutie venituri</div>
+            <div class="interval-selector">
+                <button class="interval-btn active" onclick="setInterval('venituri', '1luna', this)">1L</button>
+                <button class="interval-btn" onclick="setInterval('venituri', '3luni', this)">3L</button>
+                <button class="interval-btn" onclick="setInterval('venituri', '6luni', this)">6L</button>
+            </div>
+        </div>
+        <canvas id="venituriChart"></canvas>
+    </div>
+
+    <!-- Grafic Economii -->
+    <div class="chart-card" id="economiiChartCard">
+        <div class="chart-header">
+            <div class="chart-title"><i class="fas fa-piggy-bank me-2" style="color:#0097ff"></i>Evolutie economii</div>
+            <div class="interval-selector">
+                <button class="interval-btn active" onclick="setInterval('economii', '1luna', this)">1L</button>
+                <button class="interval-btn" onclick="setInterval('economii', '3luni', this)">3L</button>
+                <button class="interval-btn" onclick="setInterval('economii', '6luni', this)">6L</button>
+            </div>
+        </div>
+        <canvas id="economiiChart"></canvas>
+    </div>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    let charts = {};
+    let intervals = { cheltuieli: '1luna', venituri: '1luna', economii: '1luna' };
+    let currentView = 'personal';
+
+    const COLORS = ['#ff6b6b','#00d4aa','#0097ff','#ffd700','#ff9f43','#a29bfe','#fd79a8'];
+
+    async function loadAll() {
+        const auth = await fetch('/api/auth/me');
+        const authData = await auth.json();
+        if (!authData.success) { window.location.href = '/'; return; }
+        document.getElementById('sidebarUsername').textContent = '@' + authData.username;
+
+        const grpRes = await fetch('/api/grupuri');
+        const grpData = await grpRes.json();
+        if (grpData.success && grpData.data.length > 0) {
+            const sel = document.getElementById('grupSelector');
+            grpData.data.forEach(g => {
+                sel.innerHTML += `<option value="${g.id}">${g.name}</option>`;
+            });
+        }
+
+        await loadCheltuieliChart();
+        await loadVenituriChart();
+        await loadEconomiiChart();
+    }
+
+    async function loadCheltuieliChart() {
+        const interval = intervals.cheltuieli;
+        let url = currentView === 'personal'
+            ? `/api/cheltuieli/grafic?interval=${interval}`
+            : `/api/grupuri/${document.getElementById('grupSelector').value}/grafic?interval=${interval}`;
+
+        const res = await fetch(url);
+        const data = await res.json();
+
+        if (charts.cheltuieli) charts.cheltuieli.destroy();
+
+        if (!data.success || data.data.length === 0) {
+            const ctx = document.getElementById('cheltuieliChart').getContext('2d');
+            charts.cheltuieli = new Chart(ctx, {
+                type: 'doughnut',
+                data: { labels: ['Fara date'], datasets: [{ data: [1], backgroundColor: ['rgba(255,255,255,0.1)'] }] },
+                options: { plugins: { legend: { labels: { color: 'white' } } } }
+            });
+            return;
+        }
+
+        const grouped = {};
+        data.data.forEach(r => {
+            if (!grouped[r.category]) grouped[r.category] = 0;
+            grouped[r.category] += parseFloat(r.total);
+        });
+
+        const ctx = document.getElementById('cheltuieliChart').getContext('2d');
+        charts.cheltuieli = new Chart(ctx, {
+            type: 'doughnut',
+            data: {
+                labels: Object.keys(grouped),
+                datasets: [{
+                    data: Object.values(grouped),
+                    backgroundColor: COLORS,
+                    borderWidth: 0
+                }]
+            },
+            options: {
+                plugins: {
+                    legend: { labels: { color: 'white', padding: 15 } }
+                },
+                cutout: '65%'
+            }
+        });
+    }
+
+    async function loadVenituriChart() {
+        const interval = intervals.venituri;
+        const res = await fetch(`/api/venituri/grafic?interval=${interval}`);
+        const data = await res.json();
+
+        if (charts.venituri) charts.venituri.destroy();
+
+        const labels = data.success ? data.data.map(r => r.luna) : [];
+        const values = data.success ? data.data.map(r => parseFloat(r.total)) : [];
+
+        const ctx = document.getElementById('venituriChart').getContext('2d');
+        charts.venituri = new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: labels.length > 0 ? labels : ['Fara date'],
+                datasets: [{
+                    label: 'Venituri (RON)',
+                    data: values.length > 0 ? values : [0],
+                    backgroundColor: 'rgba(0,212,170,0.6)',
+                    borderColor: '#00d4aa',
+                    borderWidth: 2,
+                    borderRadius: 8
+                }]
+            },
+            options: {
+                plugins: { legend: { labels: { color: 'white' } } },
+                scales: {
+                    x: { ticks: { color: 'rgba(255,255,255,0.6)' }, grid: { color: 'rgba(255,255,255,0.05)' } },
+                    y: { ticks: { color: 'rgba(255,255,255,0.6)' }, grid: { color: 'rgba(255,255,255,0.05)' } }
+                }
+            }
+        });
+    }
+
+    async function loadEconomiiChart() {
+        const interval = intervals.economii;
+        const [chRes, vRes] = await Promise.all([
+            fetch(`/api/cheltuieli/grafic?interval=${interval}`),
+            fetch(`/api/venituri/grafic?interval=${interval}`)
+        ]);
+        const chData = await chRes.json();
+        const vData = await vRes.json();
+
+        if (charts.economii) charts.economii.destroy();
+
+        const luniSet = new Set();
+        if (chData.success) chData.data.forEach(r => luniSet.add(r.luna));
+        if (vData.success) vData.data.forEach(r => luniSet.add(r.luna));
+        const luni = Array.from(luniSet).sort();
+
+        const chMap = {};
+        if (chData.success) chData.data.forEach(r => {
+            if (!chMap[r.luna]) chMap[r.luna] = 0;
+            chMap[r.luna] += parseFloat(r.total);
+        });
+
+        const vMap = {};
+        if (vData.success) vData.data.forEach(r => { vMap[r.luna] = parseFloat(r.total); });
+
+        const economii = luni.map(l => (vMap[l] || 0) - (chMap[l] || 0));
+
+        const ctx = document.getElementById('economiiChart').getContext('2d');
+        charts.economii = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: luni.length > 0 ? luni : ['Fara date'],
+                datasets: [{
+                    label: 'Economii (RON)',
+                    data: economii.length > 0 ? economii : [0],
+                    borderColor: '#0097ff',
+                    backgroundColor: 'rgba(0,151,255,0.1)',
+                    borderWidth: 3,
+                    fill: true,
+                    tension: 0.4,
+                    pointBackgroundColor: '#0097ff',
+                    pointRadius: 5
+                }]
+            },
+            options: {
+                plugins: { legend: { labels: { color: 'white' } } },
+                scales: {
+                    x: { ticks: { color: 'rgba(255,255,255,0.6)' }, grid: { color: 'rgba(255,255,255,0.05)' } },
+                    y: { ticks: { color: 'rgba(255,255,255,0.6)' }, grid: { color: 'rgba(255,255,255,0.05)' } }
+                }
+            }
+        });
+    }
+
+    function setInterval(type, interval, btn) {
+        intervals[type] = interval;
+        btn.closest('.interval-selector').querySelectorAll('.interval-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        if (type === 'cheltuieli') loadCheltuieliChart();
+        else if (type === 'venituri') loadVenituriChart();
+        else if (type === 'economii') loadEconomiiChart();
+    }
+
+    function switchView(view, btn) {
+        currentView = view;
+        document.querySelectorAll('.view-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        const grupSel = document.getElementById('grupSelector');
+        const venituriCard = document.getElementById('venituriChartCard');
+        const economiiCard = document.getElementById('economiiChartCard');
+        if (view === 'grup') {
+            grupSel.style.display = 'block';
+            venituriCard.style.display = 'none';
+            economiiCard.style.display = 'none';
+        } else {
+            grupSel.style.display = 'none';
+            venituriCard.style.display = 'block';
+            economiiCard.style.display = 'block';
+            loadCheltuieliChart();
+            loadVenituriChart();
+            loadEconomiiChart();
+        }
+    }
+
+    async function loadGraficGrup() {
+        if (document.getElementById('grupSelector').value) {
+            await loadCheltuieliChart();
+        }
+    }
+
+    function toggleSidebar() {
+        document.getElementById('sidebar').classList.toggle('open');
+        document.getElementById('overlay').classList.toggle('show');
+    }
+
+    async function logout() {
+        await fetch('/api/auth/logout', { method: 'POST' });
+        window.location.href = '/';
+    }
+
+    loadAll();
+</script>
+</body>
+</html>

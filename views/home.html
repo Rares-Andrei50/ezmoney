@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EZMoney - Acasa</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            background: #0f0f1a;
+            color: white;
+            font-family: 'Segoe UI', sans-serif;
+            min-height: 100vh;
+        }
+        /* SIDEBAR */
+        .sidebar {
+            position: fixed;
+            left: -280px;
+            top: 0;
+            width: 280px;
+            height: 100vh;
+            background: rgba(255,255,255,0.05);
+            backdrop-filter: blur(20px);
+            border-right: 1px solid rgba(255,255,255,0.1);
+            transition: left 0.3s ease;
+            z-index: 1000;
+            padding: 30px 0;
+        }
+        .sidebar.open { left: 0; }
+        .sidebar-header {
+            padding: 0 25px 25px;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            margin-bottom: 20px;
+        }
+        .sidebar-header h2 { color: #00d4aa; font-weight: 800; font-size: 1.5rem; }
+        .sidebar-header p { color: rgba(255,255,255,0.5); font-size: 0.85rem; }
+        .nav-item-custom {
+            padding: 12px 25px;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            color: rgba(255,255,255,0.7);
+            text-decoration: none;
+        }
+        .nav-item-custom:hover {
+            background: rgba(0,212,170,0.1);
+            color: #00d4aa;
+            padding-left: 35px;
+        }
+        .nav-item-custom i { width: 20px; text-align: center; }
+        .nav-logout {
+            position: absolute;
+            bottom: 20px;
+            width: 100%;
+            padding: 12px 25px;
+            cursor: pointer;
+            color: rgba(255,100,100,0.8);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            transition: all 0.2s;
+        }
+        .nav-logout:hover { color: #ff4444; background: rgba(255,68,68,0.1); }
+        .overlay {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 999;
+            display: none;
+        }
+        .overlay.show { display: block; }
+        /* TOPBAR */
+        .topbar {
+            padding: 20px 25px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+        }
+        .menu-btn {
+            background: rgba(255,255,255,0.08);
+            border: none;
+            color: white;
+            width: 42px;
+            height: 42px;
+            border-radius: 10px;
+            font-size: 1.1rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .menu-btn:hover { background: rgba(0,212,170,0.2); color: #00d4aa; }
+        .topbar-title { color: white; font-weight: 700; font-size: 1.2rem; }
+        .user-badge {
+            background: rgba(0,212,170,0.15);
+            color: #00d4aa;
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+        /* WIDGETS */
+        .content { padding: 25px; }
+        .widget {
+            background: rgba(255,255,255,0.05);
+            border: 1px solid rgba(255,255,255,0.08);
+            border-radius: 20px;
+            padding: 25px;
+            margin-bottom: 20px;
+            transition: transform 0.2s;
+        }
+        .widget:hover { transform: translateY(-3px); }
+        .widget-icon {
+            width: 50px; height: 50px;
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.3rem;
+            margin-bottom: 15px;
+        }
+        .widget-label { color: rgba(255,255,255,0.5); font-size: 0.85rem; margin-bottom: 5px; }
+        .widget-value { font-size: 1.8rem; font-weight: 800; }
+        .widget-sub { color: rgba(255,255,255,0.4); font-size: 0.8rem; margin-top: 5px; }
+        .green { color: #00d4aa; }
+        .red { color: #ff6b6b; }
+        .blue { color: #0097ff; }
+        .yellow { color: #ffd700; }
+        .bg-green { background: rgba(0,212,170,0.15); }
+        .bg-red { background: rgba(255,107,107,0.15); }
+        .bg-blue { background: rgba(0,151,255,0.15); }
+        .bg-yellow { background: rgba(255,215,0,0.15); }
+        .quick-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 20px; }
+        .quick-btn {
+            background: rgba(255,255,255,0.05);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 15px;
+            padding: 18px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-decoration: none;
+            color: white;
+            display: block;
+        }
+        .quick-btn:hover { background: rgba(0,212,170,0.1); border-color: #00d4aa; color: #00d4aa; transform: translateY(-2px); }
+        .quick-btn i { font-size: 1.5rem; display: block; margin-bottom: 8px; }
+        .quick-btn span { font-size: 0.85rem; font-weight: 600; }
+        .section-title { font-size: 1rem; font-weight: 700; color: rgba(255,255,255,0.8); margin-bottom: 15px; }
+    </style>
+</head>
+<body>
+
+<!-- Overlay -->
+<div class="overlay" id="overlay" onclick="toggleSidebar()"></div>
+
+<!-- Sidebar -->
+<div class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+        <h2><i class="fas fa-wallet"></i> EZMoney</h2>
+        <p id="sidebarUsername">Se incarca...</p>
+    </div>
+    <a href="/home" class="nav-item-custom"><i class="fas fa-home"></i> Acasa</a>
+    <a href="/cheltuieli" class="nav-item-custom"><i class="fas fa-minus-circle"></i> Cheltuieli</a>
+    <a href="/venituri" class="nav-item-custom"><i class="fas fa-plus-circle"></i> Venituri</a>
+    <a href="/grupuri" class="nav-item-custom"><i class="fas fa-users"></i> Grupuri</a>
+    <a href="/statistici" class="nav-item-custom"><i class="fas fa-chart-line"></i> Statistici</a>
+    <div class="nav-logout" onclick="logout()">
+        <i class="fas fa-sign-out-alt"></i> Deconectare
+    </div>
+</div>
+
+<!-- Topbar -->
+<div class="topbar">
+    <button class="menu-btn" onclick="toggleSidebar()">
+        <i class="fas fa-bars"></i>
+    </button>
+    <span class="topbar-title">Acasa</span>
+    <span class="user-badge" id="usernameDisplay">...</span>
+</div>
+
+<!-- Content -->
+<div class="content">
+
+    <!-- Widgets -->
+    <div class="row g-3 mb-4">
+        <div class="col-6">
+            <div class="widget">
+                <div class="widget-icon bg-green"><i class="fas fa-arrow-up green"></i></div>
+                <div class="widget-label">Venituri luna aceasta</div>
+                <div class="widget-value green" id="totalVenituri">0 RON</div>
+            </div>
+        </div>
+        <div class="col-6">
+            <div class="widget">
+                <div class="widget-icon bg-red"><i class="fas fa-arrow-down red"></i></div>
+                <div class="widget-label">Cheltuieli luna aceasta</div>
+                <div class="widget-value red" id="totalCheltuieli">0 RON</div>
+            </div>
+        </div>
+        <div class="col-6">
+            <div class="widget">
+                <div class="widget-icon bg-blue"><i class="fas fa-piggy-bank blue"></i></div>
+                <div class="widget-label">Economii</div>
+                <div class="widget-value blue" id="totalEconomii">0 RON</div>
+            </div>
+        </div>
+        <div class="col-6">
+            <div class="widget">
+                <div class="widget-icon bg-yellow"><i class="fas fa-users yellow"></i></div>
+                <div class="widget-label">Grupuri active</div>
+                <div class="widget-value yellow" id="totalGrupuri">0</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Actiuni rapide -->
+    <div class="section-title">Actiuni rapide</div>
+    <div class="quick-actions">
+        <a href="/cheltuieli" class="quick-btn">
+            <i class="fas fa-minus-circle red"></i>
+            <span>Adauga cheltuiala</span>
+        </a>
+        <a href="/venituri" class="quick-btn">
+            <i class="fas fa-plus-circle green"></i>
+            <span>Adauga venit</span>
+        </a>
+        <a href="/statistici" class="quick-btn">
+            <i class="fas fa-chart-bar blue"></i>
+            <span>Vezi grafice</span>
+        </a>
+        <a href="/grupuri" class="quick-btn">
+            <i class="fas fa-users yellow"></i>
+            <span>Grupuri</span>
+        </a>
+    </div>
+
+</div>
+
+<script>
+    async function loadData() {
+        try {
+            const authRes = await fetch('/api/auth/me');
+            const authData = await authRes.json();
+            if (!authData.success) { window.location.href = '/'; return; }
+            document.getElementById('usernameDisplay').textContent = authData.username;
+            document.getElementById('sidebarUsername').textContent = '@' + authData.username;
+
+            const cheltuieliRes = await fetch('/api/cheltuieli/grafic?interval=1luna');
+            const cheltuieliData = await cheltuieliRes.json();
+            let totalCh = 0;
+            if (cheltuieliData.success) cheltuieliData.data.forEach(r => totalCh += parseFloat(r.total));
+            document.getElementById('totalCheltuieli').textContent = totalCh.toFixed(2) + ' RON';
+
+            const venituriRes = await fetch('/api/venituri/grafic?interval=1luna');
+            const venituriData = await venituriRes.json();
+            let totalV = 0;
+            if (venituriData.success) venituriData.data.forEach(r => totalV += parseFloat(r.total));
+            document.getElementById('totalVenituri').textContent = totalV.toFixed(2) + ' RON';
+
+            const economii = totalV - totalCh;
+            document.getElementById('totalEconomii').textContent = economii.toFixed(2) + ' RON';
+
+            const grupuriRes = await fetch('/api/grupuri');
+            const grupuriData = await grupuriRes.json();
+            if (grupuriData.success) document.getElementById('totalGrupuri').textContent = grupuriData.data.length;
+
+        } catch (err) {
+            console.error(err);
+        }
+    }
+
+    function toggleSidebar() {
+        document.getElementById('sidebar').classList.toggle('open');
+        document.getElementById('overlay').classList.toggle('show');
+    }
+
+    async function logout() {
+        await fetch('/api/auth/logout', { method: 'POST' });
+        window.location.href = '/';
+    }
+
+    loadData();
+</script>
+</body>
+</html>

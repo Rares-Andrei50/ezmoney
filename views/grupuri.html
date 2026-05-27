@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EZMoney - Grupuri</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { background: #0f0f1a; color: white; font-family: 'Segoe UI', sans-serif; min-height: 100vh; }
+        .sidebar {
+            position: fixed; left: -280px; top: 0;
+            width: 280px; height: 100vh;
+            background: rgba(255,255,255,0.05);
+            backdrop-filter: blur(20px);
+            border-right: 1px solid rgba(255,255,255,0.1);
+            transition: left 0.3s ease; z-index: 1000; padding: 30px 0;
+        }
+        .sidebar.open { left: 0; }
+        .sidebar-header { padding: 0 25px 25px; border-bottom: 1px solid rgba(255,255,255,0.1); margin-bottom: 20px; }
+        .sidebar-header h2 { color: #00d4aa; font-weight: 800; font-size: 1.5rem; }
+        .nav-item-custom {
+            padding: 12px 25px; cursor: pointer; transition: all 0.2s;
+            display: flex; align-items: center; gap: 12px;
+            color: rgba(255,255,255,0.7); text-decoration: none;
+        }
+        .nav-item-custom:hover { background: rgba(0,212,170,0.1); color: #00d4aa; padding-left: 35px; }
+        .nav-item-custom i { width: 20px; text-align: center; }
+        .nav-logout {
+            position: absolute; bottom: 20px; width: 100%;
+            padding: 12px 25px; cursor: pointer;
+            color: rgba(255,100,100,0.8); display: flex; align-items: center; gap: 12px; transition: all 0.2s;
+        }
+        .nav-logout:hover { color: #ff4444; background: rgba(255,68,68,0.1); }
+        .overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 999; display: none; }
+        .overlay.show { display: block; }
+        .topbar {
+            padding: 20px 25px; display: flex; align-items: center;
+            justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.05);
+        }
+        .menu-btn {
+            background: rgba(255,255,255,0.08); border: none; color: white;
+            width: 42px; height: 42px; border-radius: 10px; font-size: 1.1rem; cursor: pointer; transition: all 0.2s;
+        }
+        .menu-btn:hover { background: rgba(0,212,170,0.2); color: #00d4aa; }
+        .topbar-title { color: white; font-weight: 700; font-size: 1.2rem; }
+        .content { padding: 25px; }
+        .grup-card {
+            background: rgba(255,255,255,0.05);
+            border: 1px solid rgba(255,255,255,0.08);
+            border-radius: 20px; padding: 20px; margin-bottom: 15px;
+            transition: all 0.2s;
+        }
+        .grup-card:hover { background: rgba(255,255,255,0.08); }
+        .grup-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 15px; }
+        .grup-name { font-size: 1.1rem; font-weight: 700; }
+        .grup-badge {
+            background: rgba(0,212,170,0.15); color: #00d4aa;
+            padding: 4px 12px; border-radius: 20px; font-size: 0.8rem; font-weight: 600;
+        }
+        .admin-badge {
+            background: rgba(255,215,0,0.15); color: #ffd700;
+            padding: 4px 12px; border-radius: 20px; font-size: 0.8rem; font-weight: 600;
+        }
+        .grup-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+        .grup-btn {
+            background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.1);
+            color: rgba(255,255,255,0.7); padding: 8px 14px; border-radius: 10px;
+            font-size: 0.85rem; cursor: pointer; transition: all 0.2s;
+        }
+        .grup-btn:hover { background: rgba(0,212,170,0.15); color: #00d4aa; border-color: #00d4aa; }
+        .grup-btn.danger:hover { background: rgba(255,68,68,0.15); color: #ff4444; border-color: #ff4444; }
+        .action-buttons { display: flex; gap: 10px; margin-bottom: 25px; }
+        .main-btn {
+            flex: 1; padding: 14px; border: none; border-radius: 15px;
+            font-weight: 600; cursor: pointer; transition: all 0.2s; font-size: 0.9rem;
+        }
+        .main-btn.primary { background: linear-gradient(135deg, #00d4aa, #0097ff); color: white; }
+        .main-btn.secondary { background: rgba(255,255,255,0.08); color: white; border: 1px solid rgba(255,255,255,0.1); }
+        .main-btn:hover { transform: translateY(-2px); }
+        .modal-content { background: #1a1a2e; border: 1px solid rgba(255,255,255,0.1); border-radius: 20px; color: white; }
+        .modal-header { border-bottom: 1px solid rgba(255,255,255,0.1); }
+        .modal-footer { border-top: 1px solid rgba(255,255,255,0.1); }
+        .form-control {
+            background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.15);
+            color: white; border-radius: 10px;
+        }
+        .form-control:focus { background: rgba(255,255,255,0.12); border-color: #00d4aa; color: white; box-shadow: 0 0 0 3px rgba(0,212,170,0.2); }
+        .form-control::placeholder { color: rgba(255,255,255,0.4); }
+        .form-label { color: rgba(255,255,255,0.8); font-size: 0.9rem; }
+        .btn-success { background: linear-gradient(135deg, #00d4aa, #0097ff); border: none; border-radius: 10px; }
+        .btn-secondary { background: rgba(255,255,255,0.1); border: none; border-radius: 10px; }
+        .btn-danger { background: rgba(255,68,68,0.8); border: none; border-radius: 10px; }
+        .empty-state { text-align: center; padding: 60px 20px; color: rgba(255,255,255,0.3); }
+        .empty-state i { font-size: 3rem; margin-bottom: 15px; display: block; }
+        .member-item {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,0.05);
+        }
+        .member-item:last-child { border-bottom: none; }
+        .expense-item-small {
+            padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,0.05);
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .expense-item-small:last-child { border-bottom: none; }
+    </style>
+</head>
+<body>
+
+<div class="overlay" id="overlay" onclick="toggleSidebar()"></div>
+
+<div class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+        <h2><i class="fas fa-wallet"></i> EZMoney</h2>
+        <p id="sidebarUsername">...</p>
+    </div>
+    <a href="/home" class="nav-item-custom"><i class="fas fa-home"></i> Acasa</a>
+    <a href="/cheltuieli" class="nav-item-custom"><i class="fas fa-minus-circle"></i> Cheltuieli</a>
+    <a href="/venituri" class="nav-item-custom"><i class="fas fa-plus-circle"></i> Venituri</a>
+    <a href="/grupuri" class="nav-item-custom"><i class="fas fa-users"></i> Grupuri</a>
+    <a href="/statistici" class="nav-item-custom"><i class="fas fa-chart-line"></i> Statistici</a>
+    <div class="nav-logout" onclick="logout()"><i class="fas fa-sign-out-alt"></i> Deconectare</div>
+</div>
+
+<div class="topbar">
+    <button class="menu-btn" onclick="toggleSidebar()"><i class="fas fa-bars"></i></button>
+    <span class="topbar-title">Grupuri</span>
+    <div style="width:42px"></div>
+</div>
+
+<div class="content">
+    <div class="action-buttons">
+        <button class="main-btn primary" onclick="openCreeazaModal()">
+            <i class="fas fa-plus me-2"></i>Creeaza+
+        </button>
+        <button class="main-btn secondary" onclick="openIntraModal()">
+            <i class="fas fa-sign-in-alt me-2"></i>Intra intr-un grup
+        </button>
+    </div>
+    <div id="grupuriList">
+        <div class="empty-state">
+            <i class="fas fa-users"></i>
+            <p>Nu faci parte din niciun grup</p>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Creeaza grup -->
+<div class="modal fade" id="creeazaModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Creeaza grup nou</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label class="form-label">Numele grupului</label>
+                    <input type="text" class="form-control" id="creeazaName" placeholder="ex: Apartament, Birou">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Parola grupului</label>
+                    <input type="password" class="form-control" id="creeazaPassword" placeholder="Parola pentru a intra in grup">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" data-bs-dismiss="modal">Anuleaza</button>
+                <button class="btn btn-success" onclick="creeazaGrup()">Creeaza</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Intra in grup -->
+<div class="modal fade" id="intraModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Intra intr-un grup</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label class="form-label">Numele grupului</label>
+                    <input type="text" class="form-control" id="intraName" placeholder="Numele grupului">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Parola grupului</label>
+                    <input type="password" class="form-control" id="intraPassword" placeholder="Parola grupului">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" data-bs-dismiss="modal">Anuleaza</button>
+                <button class="btn btn-success" onclick="intraInGrup()">Confirma</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Detalii grup -->
+<div class="modal fade" id="detailsModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="detailsTitle">Detalii grup</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <ul class="nav nav-tabs mb-3" style="border-color: rgba(255,255,255,0.1);">
+                    <li class="nav-item">
+                        <a class="nav-link active" style="color:white; background:rgba(0,212,170,0.2); border-color:rgba(255,255,255,0.1)" href="#" onclick="showTab('membri')">Membri</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" style="color:rgba(255,255,255,0.6)" href="#" onclick="showTab('cheltuieli')">Cheltuieli</a>
+                    </li>
+                </ul>
+                <div id="tabMembri">
+                    <div id="membriList"></div>
+                </div>
+                <div id="tabCheltuieli" style="display:none;">
+                    <div id="cheltuieliGrupList"></div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-danger" onclick="parasesteGrup()">
+                    <i class="fas fa-sign-out-alt me-1"></i>Paraseste grupul
+                </button>
+                <button class="btn btn-secondary" data-bs-dismiss="modal">Inchide</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    let currentGrupId = null;
+    let currentIsAdmin = false;
+    let currentUserId = null;
+
+    async function loadAll() {
+        const auth = await fetch('/api/auth/me');
+        const authData = await auth.json();
+        if (!authData.success) { window.location.href = '/'; return; }
+        document.getElementById('sidebarUsername').textContent = '@' + authData.username;
+        currentUserId = authData.userId;
+        await loadGrupuri();
+    }
+
+    async function loadGrupuri() {
+        const res = await fetch('/api/grupuri');
+        const data = await res.json();
+        const list = document.getElementById('grupuriList');
+
+        if (!data.success || data.data.length === 0) {
+            list.innerHTML = '<div class="empty-state"><i class="fas fa-users"></i><p>Nu faci parte din niciun grup</p></div>';
+            return;
+        }
+
+        list.innerHTML = '';
+        data.data.forEach(g => {
+            list.innerHTML += `
+                <div class="grup-card">
+                    <div class="grup-header">
+                        <div class="grup-name"><i class="fas fa-users me-2" style="color:#00d4aa"></i>${g.name}</div>
+                        ${g.is_admin ? '<span class="admin-badge"><i class="fas fa-crown me-1"></i>Admin</span>' : '<span class="grup-badge">Membru</span>'}
+                    </div>
+                    <div class="grup-actions">
+                        <button class="grup-btn" onclick="openDetails(${g.id}, ${g.is_admin})">
+                            <i class="fas fa-eye me-1"></i>Vezi detalii
+                        </button>
+                        <button class="grup-btn danger" onclick="parasesteGrupDirect(${g.id})">
+                            <i class="fas fa-sign-out-alt me-1"></i>Paraseste
+                        </button>
+                    </div>
+                </div>`;
+        });
+    }
+
+    async function openDetails(grupId, isAdmin) {
+        currentGrupId = grupId;
+        currentIsAdmin = isAdmin;
+        await loadMembri();
+        await loadCheltuieliGrup();
+        new bootstrap.Modal(document.getElementById('detailsModal')).show();
+    }
+
+    async function loadMembri() {
+        const res = await fetch(`/api/grupuri/${currentGrupId}/membri`);
+        const data = await res.json();
+        const list = document.getElementById('membriList');
+        if (!data.success || data.data.length === 0) {
+            list.innerHTML = '<p style="color:rgba(255,255,255,0.4)">Niciun membru.</p>';
+            return;
+        }
+        list.innerHTML = '';
+        data.data.forEach(m => {
+            list.innerHTML += `
+                <div class="member-item">
+                    <div>
+                        <i class="fas fa-user me-2" style="color:#00d4aa"></i>
+                        ${m.username}
+                        ${m.is_admin ? '<span class="admin-badge ms-2"><i class="fas fa-crown"></i> Admin</span>' : ''}
+                    </div>
+                    ${currentIsAdmin && m.id !== currentUserId ?
+                        `<button class="grup-btn danger" onclick="eliminaMembru(${m.id})">
+                            <i class="fas fa-times me-1"></i>Elimina
+                        </button>` : ''}
+                </div>`;
+        });
+    }
+
+    async function loadCheltuieliGrup() {
+        const res = await fetch(`/api/grupuri/${currentGrupId}/cheltuieli`);
+        const data = await res.json();
+        const list = document.getElementById('cheltuieliGrupList');
+        if (!data.success || data.data.length === 0) {
+            list.innerHTML = '<p style="color:rgba(255,255,255,0.4)">Nicio cheltuiala in grup.</p>';
+            return;
+        }
+        list.innerHTML = '';
+        data.data.forEach(e => {
+            const date = new Date(e.date).toLocaleDateString('ro-RO');
+            list.innerHTML += `
+                <div class="expense-item-small">
+                    <div>
+                        <div style="font-weight:600">${e.name}</div>
+                        <div style="color:rgba(255,255,255,0.4); font-size:0.8rem">
+                            ${e.username} • ${date} • ${e.category_name || 'Fara categorie'}
+                        </div>
+                    </div>
+                    <div style="color:#ff6b6b; font-weight:700">${parseFloat(e.amount).toFixed(2)} RON</div>
+                </div>`;
+        });
+    }
+
+    function showTab(tab) {
+        document.getElementById('tabMembri').style.display = tab === 'membri' ? 'block' : 'none';
+        document.getElementById('tabCheltuieli').style.display = tab === 'cheltuieli' ? 'block' : 'none';
+    }
+
+    async function eliminaMembru(userId) {
+        if (!confirm('Sigur vrei sa elimini acest membru?')) return;
+        const res = await fetch(`/api/grupuri/${currentGrupId}/membri/${userId}`, { method: 'DELETE' });
+        const data = await res.json();
+        if (data.success) await loadMembri();
+        else alert(data.message);
+    }
+
+    async function parasesteGrup() {
+        if (!confirm('Sigur vrei sa parasesti grupul?')) return;
+        const res = await fetch(`/api/grupuri/${currentGrupId}/paraseste`, { method: 'DELETE' });
+        const data = await res.json();
+        if (data.success) {
+            bootstrap.Modal.getInstance(document.getElementById('detailsModal')).hide();
+            await loadGrupuri();
+        }
+    }
+
+    async function parasesteGrupDirect(grupId) {
+        if (!confirm('Sigur vrei sa parasesti grupul?')) return;
+        const res = await fetch(`/api/grupuri/${grupId}/paraseste`, { method: 'DELETE' });
+        const data = await res.json();
+        if (data.success) await loadGrupuri();
+    }
+
+    function openCreeazaModal() {
+        document.getElementById('creeazaName').value = '';
+        document.getElementById('creeazaPassword').value = '';
+        new bootstrap.Modal(document.getElementById('creeazaModal')).show();
+    }
+
+    async function creeazaGrup() {
+        const name = document.getElementById('creeazaName').value.trim();
+        const password = document.getElementById('creeazaPassword').value;
+        if (!name || !password) { alert('Completeaza toate campurile.'); return; }
+        const res = await fetch('/api/grupuri/creeaza', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name, password })
+        });
+        const data = await res.json();
+        if (data.success) {
+            bootstrap.Modal.getInstance(document.getElementById('creeazaModal')).hide();
+            await loadGrupuri();
+        } else alert(data.message);
+    }
+
+    function openIntraModal() {
+        document.getElementById('intraName').value = '';
+        document.getElementById('intraPassword').value = '';
+        new bootstrap.Modal(document.getElementById('intraModal')).show();
+    }
+
+    async function intraInGrup() {
+        const name = document.getElementById('intraName').value.trim();
+        const password = document.getElementById('intraPassword').value;
+        if (!name || !password) { alert('Completeaza toate campurile.'); return; }
+        const res = await fetch('/api/grupuri/intra', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name, password })
+        });
+        const data = await res.json();
+        if (data.success) {
+            bootstrap.Modal.getInstance(document.getElementById('intraModal')).hide();
+            await loadGrupuri();
+        } else alert(data.message);
+    }
+
+    function toggleSidebar() {
+        document.getElementById('sidebar').classList.toggle('open');
+        document.getElementById('overlay').classList.toggle('show');
+    }
+
+    async function logout() {
+        await fetch('/api/auth/logout', { method: 'POST' });
+        window.location.href = '/';
+    }
+
+    loadAll();
+</script>
+</body>
+</html>
