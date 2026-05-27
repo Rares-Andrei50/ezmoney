@@ -1,0 +1,9 @@
+\t (00:00:00) pad_designer 16.6-2015 S051 (v16-6-112DY) Windows 32
+\t (00:00:00)     Journal start - Tue Jan 14 09:40:06 2025
+\t (00:00:00)         Host=LAPTOP-47LT377N User=rares Pid=276 CPUs=8
+\t (00:00:00) CmdLine= C:\OrCAD\OrCAD_16.6_Lite\tools\pcb\bin\pad_designer.exe
+\t (00:00:00) 
+\i (00:00:03) setwindow form.padedit
+\i (00:00:03) pse_new 
+\i (00:01:03) fillin "pad_lab_6.pad"
+\t (00:01:03)     Journal end - Tue Jan 14 09:41:10 2025

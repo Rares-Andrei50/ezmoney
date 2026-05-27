@@ -1,0 +1,7 @@
+\t (00:00:00) spif 16.6 S027 (v16-6-112BZ) Windows 32
+\t (00:00:00)     Journal start - Tue Oct 29 09:10:22 2024
+\t (00:00:00)         Host=LAPTOP-47LT377N User=rares Pid=21892 CPUs=8
+\t (00:00:00) CmdLine= C:\OrCAD\OrCAD_16.6_Lite\tools\pcb\bin\spif.exe
+\t (00:00:00) 
+\i (00:00:01) fillin "menu_cancel"
+\t (00:00:01)     Journal end - Tue Oct 29 09:10:24 2024

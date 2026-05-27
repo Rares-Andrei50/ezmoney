@@ -1,0 +1,16 @@
+\t (00:00:04) allegro 16.6-2015 S059 (v16-6-112ER) Windows 32
+\t (00:00:04)     Journal start - Tue Jan 14 09:16:17 2025
+\t (00:00:04)         Host=LAPTOP-47LT377N User=rares Pid=7252 CPUs=8
+\t (00:00:04) CmdLine= C:\OrCAD\OrCAD_16.6_Lite\tools\pcb\bin\allegro.exe -orcad
+\t (00:00:04) 
+\t (00:00:04) Starting new design...
+\i (00:00:05) trapsize 837
+\i (00:00:05) trapsize 817
+\i (00:00:05) trapsize 840
+\i (00:00:06) trapsize 716
+\i (00:00:06) trapsize 1448
+\i (00:00:07) generaledit 
+\i (00:00:13) prepopup 16131.2 3446.3
+\i (00:00:30) prepopup 22734.3 173.8
+\i (00:33:24) exit 
+\t (00:33:25)     Journal end - Tue Jan 14 09:49:38 2025
